@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>Менеджер звонков</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#6b7385;--bd:#dde1e8;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--bi:#e8edf5;--bo:#dbe8ff}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--tx:#e6e9ef;--mut:#8b94a7;--bd:#2c3340;--ac:#5b8cff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--bi:#262d3a;--bo:#233a66}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:env(safe-area-inset-bottom)}
+header{padding:12px 20px;display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--bd);background:var(--card)}
+h1{font-size:18px;margin:0}
+#st{color:var(--mut);font-size:13px}
+#st .w{color:var(--warn)}
+nav{display:flex;gap:4px;padding:10px 20px 0;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:1px solid var(--bd);border-bottom:none;background:var(--card);color:var(--mut);padding:9px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font:inherit}
+nav button.active{color:var(--ac);font-weight:600}
+main{padding:0 20px 30px}
+section{display:none;background:var(--card);border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:16px}
+section.active{display:block}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,textarea,button.b{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-height:38px}
+input[type=number]{width:80px}
+input[type=checkbox]{width:22px;height:22px;min-height:0}
+textarea{resize:vertical;width:100%}
+button.b{cursor:pointer;background:var(--ac);color:#fff;border-color:var(--ac)}
+button.b.sec{background:transparent;color:var(--tx);border-color:var(--bd)}
+button.b.red{background:var(--bad);border-color:var(--bad);color:#fff}
+button.b.sm{padding:4px 10px;font-size:13px;min-height:32px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}
+td.act{white-space:normal;min-width:160px}
+.in{color:var(--ok)}.out{color:var(--ac)}.miss,.blk{color:var(--bad)}
+.tag{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:14px}
+.box{border:1px solid var(--bd);border-radius:8px;padding:12px}
+.box h3{margin:0 0 10px;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.row label{min-width:120px}
+.hint{color:var(--mut);font-size:12px}
+.empty{color:var(--mut);padding:20px;text-align:center}
+.grow{flex:1 1 160px;min-width:0}
+#msg{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:8px;display:none;z-index:50;max-width:90vw}
+
+/* SMS */
+.smsbox{display:grid;grid-template-columns:320px 1fr;gap:12px;height:calc(100vh - 220px);min-height:420px}
+.lp,.tp{border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.lp .bar{padding:8px;margin:0;border-bottom:1px solid var(--bd)}
+.list{overflow-y:auto;flex:1}
+.item{padding:10px 12px;border-bottom:1px solid var(--bd);cursor:pointer}
+.item:active,.item:hover{background:var(--bg)}
+.item .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.item .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.item small{color:var(--mut);font-weight:400;flex:none}
+.badge{background:var(--ac);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
+.th{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);font-weight:600}
+.th .back{display:none}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 11px;border-radius:14px;background:var(--bi);white-space:pre-wrap;word-break:break-word}
+.m.o{align-self:flex-end;background:var(--bo)}
+.m small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.comp{border-top:1px solid var(--bd);padding:8px;display:flex;flex-direction:column;gap:6px}
+.comp .send{display:flex;gap:8px;align-items:flex-end}
+.comp textarea{min-height:44px;height:44px}
+.cc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.card{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.card .nm{font-weight:600}
+.card .nr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+
+/* выбор контакта */
+#pick{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:40}
+#pick.on{display:flex}
+#pick .pb{background:var(--card);border-radius:12px;width:min(520px,94vw);max-height:84vh;display:flex;flex-direction:column;overflow:hidden}
+#pick .ph{display:flex;gap:8px;padding:10px;border-bottom:1px solid var(--bd)}
+#pick .ph input{flex:1;min-width:0}
+
+/* мобильная версия */
+@media (max-width:720px){
+  body{font-size:15px}
+  header{padding:10px 14px}
+  nav{padding:8px 10px 0}
+  main{padding:0 10px 24px}
+  section{padding:12px;border-radius:0 0 8px 8px}
+  input,select,textarea,button.b{font-size:16px;min-height:44px}
+  button.b.sm{min-height:38px;font-size:14px}
+  input[type=number]{width:calc(50% - 4px);flex:1}
+  .row label{flex:1 0 100%;min-width:0;font-weight:600}
+  .row>input[type=text],.row>input:not([type]),.row>input[type=password],.row>select{flex:1 1 100%}
+  .bar>input,.bar>select{flex:1 1 100%}
+  .grid{grid-template-columns:1fr}
+  table,thead,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;padding:6px 10px}
+  td{border:none;padding:3px 0;white-space:normal;display:flex;justify-content:space-between;gap:12px;text-align:right;word-break:break-word}
+  td::before{content:attr(data-l);color:var(--mut);font-size:12px;flex:0 0 38%;text-align:left}
+  td.empty{display:block;text-align:center}
+  td.empty::before,td.btns::before{display:none}
+  td.btns{justify-content:flex-start;gap:8px;padding-top:6px}
+  td.act{min-width:0}
+  td:empty{display:none}
+  .smsbox{display:block;height:calc(100dvh - 190px);min-height:380px}
+  .smsbox .lp,.smsbox .tp{height:100%}
+  .smsbox .tp{display:none}
+  .smsbox.open .lp{display:none}
+  .smsbox.open .tp{display:flex}
+  .th .back{display:inline-block}
+  .m{max-width:90%}
+  .cc{grid-template-columns:1fr}
+  #pick{align-items:flex-end}
+  #pick .pb{width:100vw;max-height:92vh;border-radius:14px 14px 0 0}
+}
+</style>
+</head>
+<body>
+<header><h1>📞 Менеджер звонков</h1><span id="st">…</span></header>
+<nav>
+  <button data-tab="journal" class="active">Звонки</button>
+  <button data-tab="sms">SMS</button>
+  <button data-tab="contacts">Контакты</button>
+  <button data-tab="rules">Правила</button>
+  <button data-tab="general">Общее</button>
+  <button data-tab="events">Действия</button>
+</nav>
+<main>
+
+<!-- ЖУРНАЛ -->
+<section id="journal" class="active">
+  <div class="bar">
+    <select id="jf" title="Тип звонка">
+      <option value="all">Все типы</option>
+      <option value="in">Входящие</option>
+      <option value="out">Исходящие</option>
+      <option value="missed">Пропущенные</option>
+      <option value="blocked">Отклонённые / заблокированные</option>
+      <option value="svc">Сброшенные сервисом</option>
+    </select>
+    <select id="jsim" title="SIM-карта"><option value="">Любая SIM</option></select>
+    <select id="jd" title="Длительность разговора">
+      <option value="">Любая длительность</option>
+      <option value="0">Без разговора (0 с)</option>
+      <option value="lt30">Меньше 30 с</option>
+      <option value="30_60">30 с – 1 мин</option>
+      <option value="1_5">1 – 5 мин</option>
+      <option value="5_15">5 – 15 мин</option>
+      <option value="gt15">Больше 15 мин</option>
+    </select>
+    <select id="jo" title="Сортировка">
+      <option value="date_desc">Сначала новые</option>
+      <option value="date_asc">Сначала старые</option>
+      <option value="dur_desc">Длительность: больше → меньше</option>
+      <option value="dur_asc">Длительность: меньше → больше</option>
+      <option value="name">По имени / номеру</option>
+    </select>
+    <input id="js" placeholder="Поиск по номеру / имени" class="grow">
+    <button class="b sec" id="jr">Обновить</button>
+    <span class="hint" id="jc"></span>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Дата и время</th><th>Тип</th><th>Номер</th><th>Контакт</th><th>Длительность</th><th>SIM</th><th>Регион</th><th>Действие сервиса</th><th></th></tr></thead>
+    <tbody id="jb"></tbody>
+  </table></div>
+  <div class="bar" style="margin-top:12px"><button class="b sec" id="jm">Загрузить ещё</button><button class="b sec" id="ja">Загрузить все</button></div>
+</section>
+
+<!-- SMS -->
+<section id="sms">
+  <div class="smsbox" id="smsbox">
+    <div class="lp">
+      <div class="bar">
+        <input id="ss" placeholder="Поиск по тексту / номеру" class="grow">
+        <button class="b" id="snew">✉ Новое</button>
+      </div>
+      <div class="list" id="sl"></div>
+    </div>
+    <div class="tp">
+      <div class="th"><button class="b sec sm back" id="sback">←</button><span id="stitle">Выберите диалог</span></div>
+      <div class="msgs" id="sm"></div>
+      <div class="comp" id="scomp" style="display:none">
+        <div class="row" id="snewto" style="display:none;margin:0">
+          <input id="sto" placeholder="Номер получателя" class="grow" inputmode="tel">
+          <button class="b sec" id="spick">📇 Контакты</button>
+        </div>
+        <div class="row" style="margin:0"><select id="ssim" class="grow" title="С какой SIM отправлять"><option value="0">SIM по умолчанию</option></select></div>
+        <div class="send">
+          <textarea id="sbody" placeholder="Сообщение…" rows="1"></textarea>
+          <button class="b" id="ssend">Отправить</button>
+        </div>
+        <div class="hint">Отправленные отсюда SMS показываются в этом диалоге, но стандартное приложение SMS их может не показывать.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- КОНТАКТЫ -->
+<section id="contacts">
+  <div class="bar">
+    <input id="cs" placeholder="Поиск по имени / номеру" class="grow">
+    <button class="b" id="cadd">+ Добавить</button>
+  </div>
+  <div class="box" id="cform" style="display:none;margin-bottom:12px">
+    <h3>Новый контакт</h3>
+    <div class="row"><input id="cfn" placeholder="Имя" class="grow"><input id="cfp" placeholder="Номер" class="grow" inputmode="tel"></div>
+    <div class="row"><button class="b" id="cfs">Сохранить</button><button class="b sec" id="cfc">Отмена</button></div>
+  </div>
+  <div class="hint" id="cc0" style="margin-bottom:8px"></div>
+  <div class="cc" id="cl"></div>
+</section>
+
+<!-- ПРАВИЛА -->
+<section id="rules">
+  <div class="box">
+    <h3 id="rt">Новое правило</h3>
+    <div class="row"><label>Номер</label><input id="rn" placeholder="+7900..." class="grow" inputmode="tel" autocomplete="off">
+      <button class="b sec" id="rpick">📇 Выбрать из контактов</button></div>
+    <div class="row"><label>Имя</label><input id="rname" placeholder="необязательно" class="grow"></div>
+    <div class="grid" style="margin:10px 0 0">
+      <div class="box">
+        <h3>Входящие от этого номера</h3>
+        <div class="row"><label>Режим</label><select id="rim">
+          <option value="inherit">Как в общих настройках</option>
+          <option value="allow">Разрешить (игнорировать общий запрет)</option>
+          <option value="block">Запретить (сбрасывать)</option></select></div>
+        <div class="row"><label>Макс. длительность</label><input type="number" min="0" id="rim_m" placeholder="мин" inputmode="numeric"> <input type="number" min="0" max="59" id="rim_s" placeholder="сек" inputmode="numeric"></div>
+      </div>
+      <div class="box">
+        <h3>Исходящие на этот номер</h3>
+        <div class="row"><label>Режим</label><select id="rom">
+          <option value="inherit">Как в общих настройках</option>
+          <option value="allow">Разрешить (игнорировать общий запрет)</option>
+          <option value="block">Запретить (сбрасывать)</option></select></div>
+        <div class="row"><label>Макс. длительность</label><input type="number" min="0" id="rom_m" placeholder="мин" inputmode="numeric"> <input type="number" min="0" max="59" id="rom_s" placeholder="сек" inputmode="numeric"></div>
+      </div>
+    </div>
+    <p class="hint">Длительность: пусто = как в общих настройках; 0 мин 0 сек = без ограничения (переопределяет общий лимит). Номера сравниваются по последним 10 цифрам.</p>
+    <div class="row"><button class="b" id="rsave">Сохранить правило</button><button class="b sec" id="rcancel">Очистить форму</button></div>
+  </div>
+  <h3 style="margin:18px 0 8px">Список правил</h3>
+  <div class="wrap"><table>
+    <thead><tr><th>Номер</th><th>Контакт</th><th>Входящие</th><th>Исходящие</th><th></th></tr></thead>
+    <tbody id="rb"></tbody>
+  </table></div>
+</section>
+
+<!-- ОБЩЕЕ -->
+<section id="general">
+  <p class="hint">Общие настройки действуют на все звонки устройства, кроме номеров, у которых в правилах задано своё значение.</p>
+  <div class="grid">
+    <div class="box">
+      <h3>Входящие звонки</h3>
+      <div class="row"><label>Запретить все</label><input type="checkbox" id="gib"></div>
+      <div class="row"><label>Макс. длительность</label><input type="number" min="0" id="gi_m" placeholder="мин" inputmode="numeric"> <input type="number" min="0" max="59" id="gi_s" placeholder="сек" inputmode="numeric"></div>
+    </div>
+    <div class="box">
+      <h3>Исходящие звонки</h3>
+      <div class="row"><label>Запретить все</label><input type="checkbox" id="gob"></div>
+      <div class="row"><label>Макс. длительность</label><input type="number" min="0" id="go_m" placeholder="мин" inputmode="numeric"> <input type="number" min="0" max="59" id="go_s" placeholder="сек" inputmode="numeric"></div>
+      <div class="row"><label>Поправка на дозвон (сек)</label><input type="number" min="0" max="600" id="gdc" placeholder="0" inputmode="numeric"></div>
+      <div class="hint">Для исходящих лимит считается с начала набора. Эта поправка прибавляется ко всем лимитам исходящих (и общим, и из правил), чтобы лимит относился к самому разговору. Например, 20 сек.</div>
+    </div>
+    <div class="box">
+      <h3>Доступ к веб-интерфейсу</h3>
+      <div class="row"><label>Новый пароль</label><input type="password" id="gp" placeholder="пусто — не менять" autocomplete="new-password" class="grow"></div>
+      <div class="row"><button class="b sec sm" id="gpoff">Отключить пароль</button><span class="hint" id="gps"></span></div>
+    </div>
+  </div>
+  <p class="hint">Пустая длительность или 0 = без ограничения. Экстренные номера никогда не блокируются и не прерываются. Отсчёт лимита идёт с момента, когда телефон перешёл в состояние разговора (для исходящих — с начала набора).</p>
+  <button class="b" id="gsave">Сохранить</button>
+</section>
+
+<!-- СОБЫТИЯ -->
+<section id="events">
+  <div class="bar"><button class="b sec" id="er">Обновить</button><button class="b red" id="ec">Очистить</button></div>
+  <div class="wrap"><table>
+    <thead><tr><th>Время</th><th>Направление</th><th>Номер</th><th>Контакт</th><th>Действие</th></tr></thead>
+    <tbody id="eb"></tbody>
+  </table></div>
+</section>
+
+</main>
+
+<div id="pick"><div class="pb">
+  <div class="ph"><input id="pq" placeholder="Поиск контакта…" autocomplete="off"><button class="b sec" id="pclose">Закрыть</button></div>
+  <div class="list" id="pl"></div>
+</div></div>
+<div id="msg"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(m,u,b){
+  const r=await fetch(u,{method:m,headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined});
+  if(!r.ok){let t='';try{t=(await r.json()).error}catch(e){}throw new Error(t||('HTTP '+r.status))}
+  return r.json();
+}
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',3000)}
+const dg=s=>(s||'').replace(/\D/g,'');
+const same=(a,b)=>{const x=dg(a),y=dg(b);if(!x||!y)return String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase()&&!!a;const k=Math.min(x.length,y.length,10);if(k<7)return x===y;return x.slice(-k)===y.slice(-k)};
+const fmtDur=s=>{s=+s||0;const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+const fmtDate=t=>{const d=new Date(+t);return d.toLocaleDateString('ru-RU')+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+const fmtShort=t=>{const d=new Date(+t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})};
+const fmtLim=s=>s==null?null:(s===0?'без лимита':((Math.floor(s/60)?Math.floor(s/60)+' мин ':'')+(s%60?s%60+' сек':'')).trim());
+const TYPES={1:['Входящий','in'],2:['Исходящий','out'],3:['Пропущенный','miss'],4:['Голосовая почта','in'],5:['Отклонённый','blk'],6:['Заблокированный','blk'],7:['Принят на другом устройстве','in']};
+
+let contacts=[],flat=[],rules=[],calls=[],cfg=null;
+function setContacts(c){contacts=c;flat=[];c.forEach(x=>x.numbers.forEach(n=>flat.push({id:x.id,name:x.name,number:n})))}
+const contactName=n=>{if(!n)return '';const c=flat.find(c=>same(c.number,n));return c?c.name:''};
+
+function gotoTab(t){document.querySelector('nav button[data-tab='+t+']').click()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('active'));
+  b.classList.add('active');$('#'+b.dataset.tab).classList.add('active');
+  b.scrollIntoView({inline:'center',block:'nearest'});
+  const t=b.dataset.tab;
+  if(t==='events')loadEvents();
+  if(t==='sms')loadThreads();
+  if(t==='contacts')loadContacts();
+});
+
+/* ---------- выбор контакта ---------- */
+let pickCb=null;
+function pickContact(cb){
+  pickCb=cb;$('#pq').value='';renderPick();$('#pick').classList.add('on');
+  if(!flat.length)loadContacts().then(renderPick);
+  setTimeout(()=>$('#pq').focus(),50);
+}
+function renderPick(){
+  const q=$('#pq').value.trim().toLowerCase();
+  const rows=flat.filter(c=>!q||c.name.toLowerCase().includes(q)||dg(c.number).includes(dg(q))&&dg(q)!==''||c.number.includes(q)).slice(0,300);
+  $('#pl').innerHTML=rows.length?rows.map((c,i)=>`<div class="item" data-i="${i}"><div class="t"><span>${esc(c.name||c.number)}</span></div><div class="s">${esc(c.number)}</div></div>`).join('')
+    :'<div class="empty">Контакты не найдены (проверьте разрешение на контакты)</div>';
+  $('#pl')._rows=rows;
+}
+$('#pq').oninput=renderPick;
+$('#pl').onclick=e=>{const it=e.target.closest('.item[data-i]');if(!it)return;const c=$('#pl')._rows[+it.dataset.i];$('#pick').classList.remove('on');if(pickCb)pickCb(c.number,c.name)};
+$('#pclose').onclick=()=>$('#pick').classList.remove('on');
+$('#pick').onclick=e=>{if(e.target.id==='pick')$('#pick').classList.remove('on')};
+
+/* ---------- статус ---------- */
+async function loadStatus(){
+  try{
+    const s=await api('GET','/api/status');const w=[];
+    if(!s.perms.callLog)w.push('нет доступа к журналу звонков');
+    if(!s.perms.endCall)w.push('нет разрешения на сброс звонков');
+    if(!s.perms.phoneState)w.push('нет доступа к состоянию телефона');
+    if(!s.perms.contacts)w.push('нет доступа к контактам');
+    if(!s.perms.sms)w.push('нет доступа к SMS');
+    if(!s.perms.sendSms)w.push('нет разрешения на отправку SMS');
+    if(!s.screeningRole)w.push('фильтр звонков не назначен');
+    $('#st').innerHTML='<span style="color:var(--ok)">● сервис работает</span>'+(w.length?' · <span class="w">⚠ '+esc(w.join('; '))+'</span>':'');
+  }catch(e){$('#st').textContent='нет связи с устройством'}
+}
+
+/* ---------- SIM ---------- */
+let sims=[];
+async function loadSims(){
+  try{sims=await api('GET','/api/sims')}catch(e){sims=[]}
+  const cur=$('#jsim').value,cs=$('#ssim').value;
+  $('#jsim').innerHTML='<option value="">Любая SIM</option>'+sims.map(x=>`<option value="${x.slot}">${esc(x.label)}</option>`).join('');
+  $('#ssim').innerHTML='<option value="0">SIM по умолчанию</option>'+sims.map(x=>`<option value="${x.subId}">${esc(x.label)}</option>`).join('');
+  $('#jsim').value=cur;$('#ssim').value=cs||'0';
+}
+
+/* ---------- журнал звонков ---------- */
+const PAGE=300;
+async function loadCalls(reset){
+  try{
+    const off=reset?0:calls.length;
+    const lim=reset?Math.max(PAGE,calls.length):PAGE;
+    const d=await api('GET','/api/calls?limit='+lim+'&offset='+off);
+    calls=reset?d:calls.concat(d);
+    renderCalls();
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+const durOk=(d,f)=>{switch(f){case '':return true;case '0':return d===0;case 'lt30':return d>0&&d<30;case '30_60':return d>=30&&d<60;case '1_5':return d>=60&&d<300;case '5_15':return d>=300&&d<900;case 'gt15':return d>=900}return true};
+const cname=c=>c.name||contactName(c.number);
+const SORTS={
+  date_desc:(a,b)=>b.date-a.date,
+  date_asc:(a,b)=>a.date-b.date,
+  dur_desc:(a,b)=>b.duration-a.duration||b.date-a.date,
+  dur_asc:(a,b)=>a.duration-b.duration||b.date-a.date,
+  name:(a,b)=>(cname(a)||a.number||'').localeCompare(cname(b)||b.number||'','ru')||b.date-a.date
+};
+function renderCalls(){
+  const f=$('#jf').value,q=$('#js').value.trim().toLowerCase(),sim=$('#jsim').value,df=$('#jd').value;
+  const rows=calls.filter(c=>{
+    if(f==='in'&&c.type===2)return false;
+    if(f==='out'&&c.type!==2)return false;
+    if(f==='missed'&&c.type!==3)return false;
+    if(f==='blocked'&&c.type!==5&&c.type!==6)return false;
+    if(f==='svc'&&!c.action)return false;
+    if(sim&&String(c.simSlot)!==sim)return false;
+    if(!durOk(c.duration,df))return false;
+    const nm=cname(c);
+    if(q&&!(String(c.number).toLowerCase().includes(q)||nm.toLowerCase().includes(q)))return false;
+    return true;
+  }).sort(SORTS[$('#jo').value]||SORTS.date_desc);
+  $('#jc').textContent='Показано: '+rows.length+' из '+calls.length;
+  $('#jb').innerHTML=rows.length?rows.map(c=>{
+    const t=TYPES[c.type]||['Тип '+c.type,''];const nm=cname(c);
+    const simTxt=c.sim?((c.type===2?'с ':'на ')+esc(c.sim)):'';
+    return `<tr><td data-l="Дата">${fmtDate(c.date)}</td><td data-l="Тип" class="${t[1]}">${t[0]}</td><td data-l="Номер">${esc(c.number||'скрыт')}</td><td data-l="Контакт">${esc(nm)}</td><td data-l="Длительность">${fmtDur(c.duration)}</td><td data-l="SIM">${simTxt}</td><td data-l="Регион">${esc(c.geo)}</td><td data-l="Сервис" class="act tag">${esc(c.action)}</td><td class="btns">${c.number?`<button class="b sec sm" data-n="${esc(c.number)}" data-nm="${esc(nm)}" data-k="r">+ правило</button><button class="b sec sm" data-n="${esc(c.number)}" data-k="s">SMS</button>`:''}</td></tr>`;
+  }).join(''):'<tr><td colspan="9" class="empty">Нет звонков (проверьте разрешение на журнал звонков)</td></tr>';
+}
+$('#jb').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;
+  if(b.dataset.k==='r'){editRule({number:b.dataset.n,name:b.dataset.nm});gotoTab('rules')}
+  else{gotoTab('sms');openThread(b.dataset.n)}};
+['#jf','#jsim','#jd','#jo'].forEach(i=>$(i).onchange=renderCalls);$('#js').oninput=renderCalls;
+$('#ja').onclick=async()=>{try{let all=[],off=0;for(;;){const d=await api('GET','/api/calls?limit=1000&offset='+off);all=all.concat(d);if(d.length<1000||all.length>=50000)break;off+=1000}calls=all;renderCalls();toast('Загружено звонков: '+all.length)}catch(e){toast('Ошибка: '+e.message)}};
+$('#jr').onclick=()=>loadCalls(true);$('#jm').onclick=()=>loadCalls(false);
+
+/* ---------- SMS ---------- */
+let curNum=null,threads=[];
+async function loadThreads(){
+  if($('#ss').value.trim())return searchSms();
+  try{threads=await api('GET','/api/sms/threads');renderThreads()}catch(e){toast('Ошибка: '+e.message)}
+  if(curNum)loadThread(true);
+}
+function renderThreads(){
+  $('#sl').innerHTML=threads.length?threads.map(t=>{
+    const nm=contactName(t.number);
+    return `<div class="item" data-n="${esc(t.number)}"><div class="t"><span>${esc(nm||t.number)}${t.unread?`<span class="badge">${t.unread}</span>`:''}</span><small>${fmtShort(t.date)}</small></div><div class="s">${t.type===1?'':'Вы: '}${esc(t.last)}</div></div>`;
+  }).join(''):'<div class="empty">SMS нет (проверьте разрешение на чтение SMS)</div>';
+}
+let st_;$('#ss').oninput=()=>{clearTimeout(st_);st_=setTimeout(()=>$('#ss').value.trim()?searchSms():loadThreads(),400)};
+async function searchSms(){
+  try{
+    const r=await api('GET','/api/sms?limit=200&q='+encodeURIComponent($('#ss').value.trim()));
+    $('#sl').innerHTML=r.length?r.map(m=>`<div class="item" data-n="${esc(m.number)}"><div class="t"><span>${esc(contactName(m.number)||m.number)}</span><small>${fmtShort(m.date)}</small></div><div class="s">${m.type===1?'':'Вы: '}${esc(m.body)}</div></div>`).join('')
+      :'<div class="empty">Ничего не найдено</div>';
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+$('#sl').onclick=e=>{const it=e.target.closest('.item[data-n]');if(it)openThread(it.dataset.n)};
+function showPane(on){$('#smsbox').classList.toggle('open',on)}
+$('#sback').onclick=()=>{showPane(false);curNum=null;loadThreads()};
+function openThread(n){
+  curNum=n;showPane(true);
+  $('#stitle').textContent=(contactName(n)?contactName(n)+' · ':'')+n;
+  $('#scomp').style.display='flex';$('#snewto').style.display='none';
+  loadThread(false);
+}
+async function loadThread(keepScroll){
+  if(!curNum)return;
+  try{
+    const ms=(await api('GET','/api/sms?limit=500&number='+encodeURIComponent(curNum))).reverse();
+    const box=$('#sm');const atBottom=!keepScroll||box.scrollTop+box.clientHeight>=box.scrollHeight-40;
+    box.innerHTML=ms.length?ms.map(m=>`<div class="m ${m.type===1?'':'o'}">${esc(m.body)}<small>${fmtDate(m.date)}${m.type===5?' · не отправлено':''}${m.sim?' · '+esc(m.sim):''}${m.app?' · из менеджера':''}</small></div>`).join('')
+      :'<div class="empty">Сообщений нет</div>';
+    if(atBottom)box.scrollTop=box.scrollHeight;
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+$('#snew').onclick=()=>{
+  curNum='';showPane(true);$('#stitle').textContent='Новое сообщение';
+  $('#sm').innerHTML='';$('#scomp').style.display='flex';$('#snewto').style.display='flex';$('#sto').value='';$('#sto').focus();
+};
+$('#spick').onclick=()=>pickContact(n=>{$('#sto').value=n});
+$('#ssend').onclick=async()=>{
+  const num=curNum||$('#sto').value.trim(),body=$('#sbody').value;
+  if(!body.trim())return;
+  try{
+    $('#ssend').disabled=true;
+    await api('POST','/api/sms/send',{number:num,body,subId:+$('#ssim').value||0});
+    $('#sbody').value='';toast('Отправлено');
+    if(!curNum){openThread(num)}else{setTimeout(()=>loadThread(false),500)}
+  }catch(e){toast('Ошибка: '+e.message)}finally{$('#ssend').disabled=false}
+};
+
+/* ---------- контакты ---------- */
+async function loadContacts(){
+  try{setContacts(await api('GET','/api/contacts'));renderContacts()}catch(e){toast('Ошибка: '+e.message)}
+}
+function renderContacts(){
+  const q=$('#cs').value.trim().toLowerCase();
+  const rows=contacts.filter(c=>!q||c.name.toLowerCase().includes(q)||c.numbers.some(n=>n.includes(q)||(dg(q)&&dg(n).includes(dg(q)))));
+  $('#cc0').textContent='Контактов: '+rows.length+' из '+contacts.length;
+  $('#cl').innerHTML=rows.length?rows.slice(0,500).map(c=>`<div class="card"><div class="nm">${esc(c.name||'(без имени)')}</div>`+
+    c.numbers.map(n=>`<div class="nr"><span>${esc(n)}</span><span><button class="b sec sm" data-k="s" data-n="${esc(n)}">SMS</button> <button class="b sec sm" data-k="r" data-n="${esc(n)}" data-nm="${esc(c.name)}">Правило</button></span></div>`).join('')+
+    `<div><button class="b red sm" data-k="d" data-id="${c.id}" data-nm="${esc(c.name)}">Удалить контакт</button></div></div>`).join('')
+    :'<div class="empty">Контактов нет (проверьте разрешение на контакты)</div>';
+}
+$('#cs').oninput=renderContacts;
+$('#cl').onclick=async e=>{
+  const b=e.target.closest('button[data-k]');if(!b)return;
+  if(b.dataset.k==='s'){gotoTab('sms');openThread(b.dataset.n)}
+  else if(b.dataset.k==='r'){editRule({number:b.dataset.n,name:b.dataset.nm});gotoTab('rules');window.scrollTo(0,0)}
+  else if(b.dataset.k==='d'&&confirm('Удалить контакт «'+b.dataset.nm+'» с телефона?')){
+    try{await api('DELETE','/api/contacts/'+b.dataset.id);toast('Контакт удалён');loadContacts()}catch(x){toast('Ошибка: '+x.message)}
+  }
+};
+$('#cadd').onclick=()=>{$('#cform').style.display='block';$('#cfn').focus()};
+$('#cfc').onclick=()=>{$('#cform').style.display='none'};
+$('#cfs').onclick=async()=>{
+  try{await api('POST','/api/contacts',{name:$('#cfn').value,number:$('#cfp').value});
+    toast('Контакт добавлен');$('#cfn').value='';$('#cfp').value='';$('#cform').style.display='none';loadContacts()}
+  catch(e){toast('Ошибка: '+e.message)}
+};
+
+/* ---------- лимит: мин/сек ---------- */
+function getLim(p){const m=$('#'+p+'_m').value,s=$('#'+p+'_s').value;if(m===''&&s==='')return null;return Math.max(0,(+m||0)*60+(+s||0))}
+function setLim(p,v){if(v==null){$('#'+p+'_m').value='';$('#'+p+'_s').value=''}else{$('#'+p+'_m').value=Math.floor(v/60);$('#'+p+'_s').value=v%60}}
+
+/* ---------- правила ---------- */
+let editId='';
+function editRule(r){
+  editId=r.id||'';
+  if(!editId&&r.number){const ex=rules.find(x=>same(x.number,r.number));if(ex){r=ex;editId=ex.id}}
+  $('#rt').textContent=editId?'Редактирование правила':'Новое правило';
+  $('#rn').value=r.number||'';$('#rname').value=r.name||'';
+  $('#rim').value=r.inMode||'inherit';$('#rom').value=r.outMode||'inherit';
+  setLim('rim',r.inLimit);setLim('rom',r.outLimit);
+}
+$('#rcancel').onclick=()=>editRule({});
+$('#rpick').onclick=()=>pickContact((n,nm)=>{editRule({number:n,name:nm})});
+$('#rn').onchange=()=>{if(!$('#rname').value)$('#rname').value=contactName($('#rn').value)};
+$('#rsave').onclick=async()=>{
+  try{
+    await api('POST','/api/rules',{id:editId,number:$('#rn').value,name:$('#rname').value,
+      inMode:$('#rim').value,outMode:$('#rom').value,inLimit:getLim('rim'),outLimit:getLim('rom')});
+    toast('Правило сохранено');editRule({});await loadConfig();
+  }catch(e){toast('Ошибка: '+e.message)}
+};
+const modeTxt=(m,l)=>{
+  if(m==='block')return '<span class="blk">запрещены</span>';
+  const parts=[m==='allow'?'<span class="in">разрешены</span>':'как в общих'];
+  parts.push(l==null?'лимит как в общих':'лимит: '+fmtLim(l));
+  return parts.join(', ');
+};
+function renderRules(){
+  $('#rb').innerHTML=rules.length?rules.map(r=>`<tr>
+    <td data-l="Номер">${esc(r.number)}</td><td data-l="Контакт">${esc(r.name||contactName(r.number))}</td>
+    <td data-l="Входящие">${modeTxt(r.inMode,r.inLimit)}</td><td data-l="Исходящие">${modeTxt(r.outMode,r.outLimit)}</td>
+    <td class="btns"><button class="b sec sm" data-e="${esc(r.id)}">Изменить</button> <button class="b red sm" data-d="${esc(r.id)}">Удалить</button></td></tr>`).join('')
+    :'<tr><td colspan="5" class="empty">Правил пока нет</td></tr>';
+}
+$('#rb').onclick=async e=>{
+  const eb=e.target.closest('button[data-e]'),db=e.target.closest('button[data-d]');
+  if(eb){editRule(rules.find(r=>r.id===eb.dataset.e));window.scrollTo(0,0)}
+  if(db&&confirm('Удалить правило?')){try{await api('DELETE','/api/rules/'+db.dataset.d);await loadConfig()}catch(x){toast('Ошибка: '+x.message)}}
+};
+
+/* ---------- общие ---------- */
+async function loadConfig(){
+  cfg=await api('GET','/api/config');rules=cfg.rules||[];
+  const g=cfg.global;
+  $('#gib').checked=g.inBlock;$('#gob').checked=g.outBlock;
+  setLim('gi',g.inLimit);setLim('go',g.outLimit);$('#gdc').value=g.outDialComp||0;
+  $('#gps').textContent=cfg.hasPassword?'пароль установлен':'пароль отключён (доступ без пароля!)';
+  renderRules();renderCalls();
+}
+$('#gsave').onclick=async()=>{
+  try{
+    const b={inBlock:$('#gib').checked,outBlock:$('#gob').checked,inLimit:getLim('gi')||0,outLimit:getLim('go')||0,outDialComp:+$('#gdc').value||0};
+    if($('#gp').value)b.password=$('#gp').value;
+    await api('PUT','/api/global',b);$('#gp').value='';toast('Сохранено');await loadConfig();
+  }catch(e){toast('Ошибка: '+e.message)}
+};
+$('#gpoff').onclick=async()=>{
+  if(!confirm('Отключить пароль? Любой в вашей сети сможет открыть этот интерфейс.'))return;
+  try{await api('PUT','/api/global',{password:''});toast('Пароль отключён');await loadConfig()}catch(e){toast('Ошибка: '+e.message)}
+};
+
+/* ---------- события ---------- */
+async function loadEvents(){
+  try{
+    const ev=await api('GET','/api/events');
+    $('#eb').innerHTML=ev.length?ev.map(e=>`<tr><td data-l="Время">${fmtDate(e.t)}</td><td data-l="Направление">${e.dir==='in'?'Входящий':'Исходящий'}</td><td data-l="Номер">${esc(e.number||'скрыт')}</td><td data-l="Контакт">${esc(contactName(e.number))}</td><td data-l="Действие" class="tag" style="white-space:normal">${esc(e.action)}</td></tr>`).join('')
+      :'<tr><td colspan="5" class="empty">Сервис пока ничего не сбрасывал</td></tr>';
+  }catch(e){toast('Ошибка: '+e.message)}
+}
+$('#er').onclick=loadEvents;
+$('#ec').onclick=async()=>{if(confirm('Очистить список?')){await api('POST','/api/events/clear',{});loadEvents()}};
+
+/* ---------- старт ---------- */
+(async()=>{
+  loadStatus();
+  loadSims();
+  try{setContacts(await api('GET','/api/contacts'))}catch(e){}
+  await loadConfig();
+  await loadCalls(true);
+  setInterval(()=>{
+    loadStatus();
+    if($('#journal').classList.contains('active'))loadCalls(true);
+    if($('#events').classList.contains('active'))loadEvents();
+    if($('#sms').classList.contains('active')&&!$('#sbody').value&&!$('#ss').value.trim())loadThreads();
+  },10000);
+})();
+</script>
+</body>
+</html>
