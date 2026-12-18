@@ -169,7 +169,18 @@ Full details and a hardening checklist: [Security](docs/en/security.md).
 
 ## 🤝 Contributing
 
-Issues and pull requests are welcome. Please **never** post real phone numbers, SMS, call logs or screenshots with personal data in issues — blur them first.
+Issues and pull requests are welcome. Please never post tokens, keys, `service.json`, `google-services.json`, certificates or database files in issues.
+## Contact
+
+Have questions, found a bug, or want to discuss collaboration?
+
+**Developer:** Artur
+
+**Email:** [arturdevelop@outlook.com](mailto:arturdevelop@outlook.com)
+
+Feel free to contact me regarding bug reports, suggestions, improvements, or collaboration opportunities.
+
+---
 
 ## 📄 License
 
