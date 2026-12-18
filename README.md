@@ -22,12 +22,6 @@ Android 10+ · Pure Java · **zero third-party libraries** · built-in HTTP serv
 
 Call Manager is a small Android app that turns your phone into a **private call-control server**. Install it, grant a few permissions, and open `http://<phone-ip>:8041` from your laptop or from the phone itself. Everything stays on your device and your local network — there is **no cloud, no registration, no analytics**.
 
-It was built for very practical situations:
-
-- 👵 *"My parent talks to scammers (or just talks for hours) — I want every call to end by itself after N minutes."*
-- 🚫 *"I want to block incoming/outgoing calls for some numbers — or for everyone."*
-- 🧾 *"I need a searchable call journal with SIM, region and duration — and to read and send SMS from a keyboard instead of a phone screen."*
-
 <div align="center">
 <img src="docs/screenshots/01-web-call-log.jpg" alt="Call log in the web dashboard" width="100%">
 <br><sub>The call log: filters by type, SIM and duration, plus a column showing what the service did to each call. (Personal data blurred.)</sub>
