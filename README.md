@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📞 Call Manager
+# 📞 WEB Call Manager
 
 **Take control of your phone's calls from any browser — block numbers, cap call length, read SMS and manage contacts from a clean web dashboard that runs *on the phone itself*.**
 
