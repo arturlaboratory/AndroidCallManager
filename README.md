@@ -167,9 +167,6 @@ Full details and a hardening checklist: [Security](docs/en/security.md).
 - [ ] Export the journal (CSV)
 - [ ] Time-of-day schedules for rules ("quiet hours")
 
-## 🤝 Contributing
-
-Issues and pull requests are welcome. Please never post tokens, keys, `service.json`, `google-services.json`, certificates or database files in issues.
 ## Contact
 
 Have questions, found a bug, or want to discuss collaboration?
